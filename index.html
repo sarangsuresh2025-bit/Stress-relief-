@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Street Relief</title>
+<meta name="claude:search" content="Street Relief is a retro Game Boy style handheld in the browser with two mini-games: Tic-Tac-Toe against a bot or a friend, and Crosswalk Hop, a Frogger-like street dodge. Green LCD screen, D-pad and A/B buttons, keyboard supported.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--d:#0f380f;--m:#306230;--l:#8bac0f;--x:#9bbc0f;--shell:#252836;--bez:#3b4054;--cy:#38f8ff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:12px;background:radial-gradient(circle at 20% 20%,rgba(56,248,255,.14),transparent 40%),radial-gradient(circle at 80% 75%,rgba(255,79,216,.14),transparent 45%),#11131a;font-family:"Courier New",monospace;color:var(--d);touch-action:manipulation}
+.hh{width:100%;max-width:430px;background:linear-gradient(165deg,#32374b,var(--shell));border:4px solid #151722;border-radius:18px 18px 46px 18px;padding:16px 18px 22px;box-shadow:0 18px 45px rgba(0,0,0,.65),inset 0 2px 0 rgba(255,255,255,.12)}
+.top{display:flex;justify-content:space-between;color:#c8d1f0;font-size:11px;letter-spacing:1.5px;margin-bottom:8px}
+.led{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 8px #ff3b5c;margin-right:6px}
+.bez{background:var(--bez);border:3px solid #181a26;border-radius:10px 10px 26px 10px;padding:12px 12px 16px}
+.lbl{color:#b7c2e6;font-size:10px;letter-spacing:2px;text-align:center;margin-bottom:8px}
+.lcd{background:var(--x);border:4px solid var(--d);border-radius:4px;padding:10px;min-height:340px;display:flex;flex-direction:column;position:relative;box-shadow:inset 0 0 18px rgba(15,56,15,.25)}
+.lcd::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(15,56,15,.08) 0 2px,transparent 2px 4px)}
+.hud{display:flex;justify-content:space-between;border-bottom:2px solid var(--d);padding-bottom:6px;margin-bottom:8px;font-size:12px;font-weight:bold}
+#body{flex:1;display:flex;flex-direction:column;justify-content:center}
+.ban{text-align:center;border:2px solid var(--d);background:var(--l);padding:8px;margin-bottom:12px}
+.ban h1{margin:0;font-size:18px;letter-spacing:1px}.ban p{margin:4px 0 0;font-size:11px;color:var(--m);font-weight:bold}
+.menu{display:flex;flex-direction:column;gap:8px}
+.gb{background:var(--l);color:var(--d);border:2px solid var(--d);box-shadow:2px 2px 0 var(--d);padding:8px 10px;font:bold 12px "Courier New",monospace;text-align:left;cursor:pointer}
+.gb.sel,.gb:hover{background:var(--d);color:var(--x)}
+.gb:active{transform:translate(2px,2px);box-shadow:none}
+.row{display:flex;gap:8px;margin-top:10px}.row .gb{flex:1;text-align:center;font-size:11px}
+.st{text-align:center;font-size:12px;font-weight:bold;margin:6px 0;min-height:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:216px;height:216px;margin:0 auto}
+.cell{background:var(--l);border:3px solid var(--d);font:bold 32px "Courier New",monospace;color:var(--d);cursor:pointer;padding:0}
+.cell.cur{outline:3px dashed var(--d);outline-offset:-5px}
+.cell.win{background:var(--d);color:var(--x)}
+canvas{display:block;margin:0 auto;border:3px solid var(--d);background:var(--l);width:264px;height:236px;image-rendering:pixelated}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding:0 6px}
+.dpad{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px);gap:2px}
+.pb{background:#1c1f2b;color:#dce3ff;border:2px solid #0e1017;font:bold 13px "Courier New",monospace;cursor:pointer;padding:0}
+.pb:active{background:var(--cy);color:#11131a}
+.hid{visibility:hidden}
+.act{display:flex;gap:12px}
+.rb{width:50px;height:50px;border-radius:50%;background:#8f1d38;color:#ffdbe4;border:3px solid #161822;font:bold 13px "Courier New",monospace;cursor:pointer;box-shadow:0 3px 0 #161822}
+.rb.a{background:#1f6f54;color:#d8fff0;transform:translateY(-8px)}
+.sys{display:flex;justify-content:center;gap:12px;margin-top:14px}
+.pill{background:#1c1f2b;color:#b7c2e6;border:2px solid #0e1017;border-radius:12px;padding:5px 12px;font:bold 10px "Courier New",monospace;letter-spacing:1px;cursor:pointer}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#252836">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div class="hh">
+  <div class="top"><span><i class="led"></i>BATTERY OK</span><span>GB-89 // STREET RELIEF</span></div>
+  <div class="bez"><div class="lbl">DOT MATRIX WITH STEREO SOUND</div>
+    <div class="lcd"><div class="hud"><span id="mode">MENU</span><span id="score">WINS: 0</span></div><div id="body"></div></div>
+  </div>
+  <div class="ctl">
+    <div class="dpad">
+      <span class="hid"></span><button class="pb" data-k="up" aria-label="Up">▲</button><span class="hid"></span>
+      <button class="pb" data-k="left" aria-label="Left">◀</button><span></span><button class="pb" data-k="right" aria-label="Right">▶</button>
+      <span class="hid"></span><button class="pb" data-k="down" aria-label="Down">▼</button><span class="hid"></span>
+    </div>
+    <div class="act"><button class="rb" data-k="b" aria-label="B, back">B</button><button class="rb a" data-k="a" aria-label="A, select">A</button></div>
+  </div>
+  <div class="sys"><button class="pill" data-k="b">MENU [X]</button><button class="pill" id="snd">SFX: ON [M]</button></div>
+</div>
+<script>
+(function(){
+var AC=window.AudioContext||window.webkitAudioContext,ac=null,sfx=true;
+function tone(f,d,t){if(!sfx||!AC)return;try{ac=ac||new AC();if(ac.state==='suspended')ac.resume();
+var o=ac.createOscillator(),g=ac.createGain();o.type=t||'square';o.frequency.value=f;g.gain.setValueAtTime(.06,ac.currentTime);
+g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+var $=function(i){return document.getElementById(i)},body=$('body'),S={screen:'menu',mi:0,wins:0,best:0,raf:0};
+try{S.best=+localStorage.getItem('sr-best')||0}catch(e){}
+var items=[{id:'ttt',l:'1. NEON TIC-TAC-TOE',s:'1P/2P'},{id:'hop',l:'2. CROSSWALK HOP',s:'DODGE'}];
+function stop(){cancelAnimationFrame(S.raf);S.raf=0}
+
+/* MENU */
+function menu(){stop();S.screen='menu';$('mode').textContent='CARTRIDGE HUB';$('score').textContent='TTT:'+S.wins+' HOP:'+S.best;
+body.innerHTML='<div class="ban"><h1>STREET RELIEF</h1><p>CYBER TIC-TAC-TOE &amp; MINI-GAMES</p></div><div class="menu">'+
+items.map(function(it,i){return '<button class="gb'+(i===S.mi?' sel':'')+'" data-i="'+i+'">'+it.l+' <span style="float:right;font-size:10px">['+it.s+']</span></button>'}).join('')+
+'</div><div class="st">D-PAD + A TO LAUNCH</div>';
+body.querySelectorAll('.gb').forEach(function(b){b.onclick=function(){S.mi=+b.dataset.i;launch()}})}
+function launch(){tone(660,.09);S.mi===0?ttt():hop()}
+
+/* TIC-TAC-TOE */
+var T,W=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function ttt(bot){stop();S.screen='ttt';$('mode').textContent='TIC-TAC-TOE';
+var v=bot===undefined?true:bot;T={b:Array(9).fill(null),t:'X',bot:v,over:false,cur:4,line:[],msg:v?'YOUR TURN (X)':'PLAYER X TURN'};drawT()}
+function res(b){for(var i=0;i<8;i++){var a=W[i];if(b[a[0]]&&b[a[0]]===b[a[1]]&&b[a[0]]===b[a[2]])return{w:b[a[0]],l:a}}
+return b.every(Boolean)?{w:'DRAW',l:[]}:null}
+function botMove(){var e=[];T.b.forEach(function(v,i){if(!v)e.push(i)});if(!e.length)return;
+var ms=['O','X'];for(var m=0;m<2;m++)for(var k=0;k<e.length;k++){var c=T.b.slice();c[e[k]]=ms[m];var r=res(c);if(r&&r.w===ms[m])return mark(e[k],'O')}
+if(!T.b[4])return mark(4,'O');mark(e[Math.floor(Math.random()*e.length)],'O')}
+function mark(i,p){if(T.b[i]||T.over)return;T.b[i]=p;tone(p==='X'?520:390,.07);var r=res(T.b);
+if(r){T.over=true;T.line=r.l;if(r.w==='X'){T.msg='PLAYER X WINS!';S.wins++;tone(784,.16)}else if(r.w==='O'){T.msg=T.bot?'BOT O WINS!':'PLAYER O WINS!';tone(220,.2)}else{T.msg='DRAW GAME!';tone(330,.14)}return drawT()}
+T.t=p==='X'?'O':'X';T.msg=T.bot?(T.t==='X'?'YOUR TURN (X)':'BOT THINKING...'):'PLAYER '+T.t+' TURN';drawT();
+if(T.bot&&T.t==='O')setTimeout(function(){if(S.screen==='ttt'&&!T.over)botMove()},260)}
+function drawT(){$('score').textContent='WINS: '+S.wins;
+body.innerHTML='<div class="st">'+T.msg+'</div><div class="grid">'+T.b.map(function(v,i){
+return '<button class="cell'+(T.line.indexOf(i)>-1?' win':'')+(T.cur===i?' cur':'')+'" data-i="'+i+'">'+(v||'')+'</button>'}).join('')+
+'</div><div class="row"><button class="gb" id="rm">REMATCH</button><button class="gb" id="md">'+(T.bot?'MODE: 1P':'MODE: 2P')+'</button></div>';
+body.querySelectorAll('.cell').forEach(function(c){c.onclick=function(){T.cur=+c.dataset.i;if(T.bot&&T.t!=='X')return;mark(T.cur,T.t)}});
+$('rm').onclick=function(){tone(440,.06);ttt(T.bot)};$('md').onclick=function(){tone(580,.06);ttt(!T.bot)}}
+
+/* CROSSWALK HOP */
+var H,CW=264,CH=236,LH=26,COLS=11,CELL=24;
+function hop(){stop();S.screen='hop';$('mode').textContent='CROSSWALK HOP';
+body.innerHTML='<canvas id="cv" width="'+CW+'" height="'+CH+'"></canvas><div class="st" id="hs"></div>';
+var cars=[];for(var r=1;r<=7;r++){var dir=r%2?1:-1,sp=(24+r*7+Math.random()*10)*dir,n=2+(r%2);
+for(var k=0;k<n;k++)cars.push({r:r,x:k*(CW/n)+Math.random()*30,w:r%3===0?40:26,v:sp})}
+H={cars:cars,c:Math.floor(COLS/2),r:8,sc:0,dead:false,t:0,msg:'REACH THE TOP CURB! (+10)'};
+$('score').textContent='SCORE: 0 BEST: '+S.best;$('hs').textContent=H.msg;
+var last=performance.now();
+(function lp(now){var dt=Math.min((now-last)/1000,.05);last=now;stepH(dt);drawH();S.raf=requestAnimationFrame(lp)})(last)}
+function hit(){var px=H.c*CELL,pw=CELL-6,py=H.r*LH;
+for(var i=0;i<H.cars.length;i++){var c=H.cars[i];if(c.r===H.r&&px+3<c.x+c.w&&px+3+pw>c.x)return true}return false}
+function stepH(dt){H.t+=dt;H.cars.forEach(function(c){c.x+=c.v*dt*(1+H.sc/120);if(c.v>0&&c.x>CW)c.x=-c.w;if(c.v<0&&c.x<-c.w)c.x=CW});
+if(!H.dead&&hit())crash()}
+function crash(){H.dead=true;tone(160,.3,'sawtooth');if(H.sc>S.best){S.best=H.sc;try{localStorage.setItem('sr-best',S.best)}catch(e){}}
+$('score').textContent='SCORE: '+H.sc+' BEST: '+S.best;$('hs').textContent='SPLAT! PRESS A TO RETRY'}
+function moveH(dc,dr){if(H.dead)return;H.c=Math.max(0,Math.min(COLS-1,H.c+dc));H.r=Math.max(0,Math.min(8,H.r+dr));tone(500,.04);
+if(H.r===0){H.sc+=10;H.r=8;H.c=Math.floor(COLS/2);tone(880,.15);H.msg='NICE! SPEED UP';$('hs').textContent=H.msg;if(H.sc>S.best){S.best=H.sc;try{localStorage.setItem('sr-best',S.best)}catch(e){}}}
+$('score').textContent='SCORE: '+H.sc+' BEST: '+S.best}
+function drawH(){var x=$('cv').getContext('2d');x.fillStyle='#8bac0f';x.fillRect(0,0,CW,CH);
+x.fillStyle='#306230';x.fillRect(0,0,CW,LH);x.fillRect(0,8*LH,CW,CH-8*LH);
+x.fillStyle='#0f380f';for(var r=1;r<=7;r++){x.fillRect(0,r*LH+LH-1,CW,2)}
+x.fillStyle='#9bbc0f';for(var i=0;i<CW;i+=16){x.fillRect(i,LH/2-2,8,4)}
+H.cars.forEach(function(c){x.fillStyle='#0f380f';x.fillRect(c.x,c.r*LH+4,c.w,LH-8);x.fillStyle='#9bbc0f';var wx=c.v>0?c.x+c.w-9:c.x+3;x.fillRect(wx,c.r*LH+7,6,LH-14)});
+var px=H.c*CELL+3,py=H.r*LH+4;x.fillStyle=H.dead?'#306230':'#0f380f';x.fillRect(px,py,CELL-6,LH-8);
+x.fillStyle='#9bbc0f';x.fillRect(px+3,py+3,3,3);x.fillRect(px+CELL-12,py+3,3,3);
+if(H.dead){x.fillStyle='#0f380f';x.font='bold 18px Courier New';x.textAlign='center';x.fillText('GAME OVER',CW/2,CH/2)}}
+
+/* INPUT */
+function press(k){
+if(S.screen==='menu'){if(k==='up'||k==='down'){S.mi=(S.mi+(k==='up'?-1:1)+items.length)%items.length;tone(400,.04);menu()}else if(k==='a')launch()}
+else if(S.screen==='ttt'){if(k==='b')return menu();
+if(k==='left')T.cur=T.cur%3?T.cur-1:T.cur;else if(k==='right')T.cur=T.cur%3<2?T.cur+1:T.cur;
+else if(k==='up')T.cur=T.cur>2?T.cur-3:T.cur;else if(k==='down')T.cur=T.cur<6?T.cur+3:T.cur;
+else if(k==='a'){if(T.over)return ttt(T.bot);if(!(T.bot&&T.t!=='X'))return mark(T.cur,T.t)}
+drawT()}
+else if(S.screen==='hop'){if(k==='b')return menu();if(k==='a'&&H.dead)return hop();
+if(k==='up')moveH(0,-1);else if(k==='down')moveH(0,1);else if(k==='left')moveH(-1,0);else if(k==='right')moveH(1,0)}}
+document.querySelectorAll('[data-k]').forEach(function(b){b.addEventListener('pointerdown',function(e){e.preventDefault();press(b.dataset.k)})});
+$('snd').onclick=function(){sfx=!sfx;$('snd').textContent='SFX: '+(sfx?'ON':'OFF')+' [M]';tone(600,.05)};
+var map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',z:'a',Enter:'a',x:'b',Escape:'b'};
+document.addEventListener('keydown',function(e){if(e.key==='m'||e.key==='M'){$('snd').click();return}var k=map[e.key];if(k){e.preventDefault();press(k)}});
+menu();
+})();
+</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
+</body>
+</html>
